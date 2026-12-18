@@ -1,0 +1,346 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'y59855186@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidStringArray(arr, minItems, maxItems) {
+      return arr is list
+        && arr.size() >= minItems
+        && arr.size() <= maxItems
+        && arr[0] is string
+        && arr[0].size() <= 100;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'school', 'batchPeriod', 'role', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'school', 'batchPeriod', 'avatarUrl', 'role', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isBoundedString(data.displayName, 2, 100)
+        && isBoundedString(data.email, 5, 160)
+        && isBoundedString(data.school, 2, 120)
+        && isBoundedString(data.batchPeriod, 3, 32)
+        && isOptionalBoundedString(data, 'avatarUrl', 250000)
+        && data.role == 'student'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWork(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'summary', 'problemBackground', 'solutionOverview',
+          'division', 'batchPeriod', 'school', 'publishedAt', 'status', 'featured',
+          'isDigital', 'coverImage', 'visualPreset', 'technologies', 'memberNames',
+          'ownerUid', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'summary', 'problemBackground', 'solutionOverview',
+          'division', 'batchPeriod', 'school', 'publishedAt', 'status', 'featured',
+          'isDigital', 'coverImage', 'visualPreset', 'technologies', 'memberNames',
+          'demoUrl', 'repoUrl', 'ownerUid', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isBoundedString(data.slug, 2, 140)
+        && isBoundedString(data.title, 3, 180)
+        && isBoundedString(data.summary, 10, 600)
+        && isBoundedString(data.problemBackground, 5, 3000)
+        && isBoundedString(data.solutionOverview, 5, 3000)
+        && data.division in ['TKJ / TJKT', 'RPL / PPLG', 'Elektro / TEI / Mekatronika', 'Multimedia / Animasi / Broadcast', 'Teknik Informatika / Sistem Informasi']
+        && isBoundedString(data.batchPeriod, 3, 32)
+        && isBoundedString(data.school, 2, 120)
+        && isBoundedString(data.publishedAt, 4, 32)
+        && data.status == 'published'
+        && data.featured is bool
+        && data.isDigital is bool
+        && data.coverImage is string && data.coverImage.size() <= 250000
+        && data.visualPreset in ['dashboard', 'topology', 'wireframe', 'storyboard', 'terminal']
+        && isValidStringArray(data.technologies, 1, 15)
+        && isValidStringArray(data.memberNames, 1, 10)
+        && isOptionalBoundedString(data, 'demoUrl', 500)
+        && isOptionalBoundedString(data, 'repoUrl', 500)
+        && isValidId(data.ownerUid)
+        && isBoundedString(data.ownerName, 2, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParticipantProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'slug', 'fullName', 'school', 'major', 'division', 'batchPeriod',
+          'roleTitle', 'status', 'bio', 'skills', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'slug', 'fullName', 'school', 'major', 'division', 'batchPeriod',
+          'roleTitle', 'status', 'bio', 'skills', 'isPublic', 'quote', 'avatarUrl',
+          'githubUrl', 'linkedinUrl', 'portfolioUrl', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isBoundedString(data.slug, 2, 140)
+        && isBoundedString(data.fullName, 2, 100)
+        && isBoundedString(data.school, 2, 120)
+        && isBoundedString(data.major, 2, 100)
+        && data.division in ['TKJ / TJKT', 'RPL / PPLG', 'Elektro / TEI / Mekatronika', 'Multimedia / Animasi / Broadcast', 'Teknik Informatika / Sistem Informasi']
+        && isBoundedString(data.batchPeriod, 3, 32)
+        && isBoundedString(data.roleTitle, 2, 100)
+        && data.status in ['Alumni', 'Peserta Aktif']
+        && isBoundedString(data.bio, 10, 1200)
+        && isValidStringArray(data.skills, 1, 15)
+        && data.isPublic is bool
+        && isOptionalBoundedString(data, 'quote', 500)
+        && isOptionalBoundedString(data, 'avatarUrl', 250000)
+        && isOptionalBoundedString(data, 'githubUrl', 500)
+        && isOptionalBoundedString(data, 'linkedinUrl', 500)
+        && isOptionalBoundedString(data, 'portfolioUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isBoundedString(data.email, 5, 160)
+        && isBoundedString(data.grantedBy, 2, 160)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProgramInfo(data) {
+      return data.keys().hasAll([
+          'id', 'tagline', 'overview', 'durationSummary', 'locationSummary',
+          'officeAddress', 'serviceHours', 'contactPhone', 'contactEmail',
+          'requirementsSummary', 'majorActivities', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tagline', 'overview', 'durationSummary', 'locationSummary',
+          'officeAddress', 'serviceHours', 'contactPhone', 'contactEmail',
+          'contactWhatsapp', 'whatsappPrefillMessage',
+          'requirementsSummary', 'majorActivities', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isBoundedString(data.tagline, 5, 240)
+        && isBoundedString(data.overview, 10, 1500)
+        && isBoundedString(data.durationSummary, 3, 160)
+        && isBoundedString(data.locationSummary, 3, 200)
+        && isBoundedString(data.officeAddress, 5, 400)
+        && isBoundedString(data.serviceHours, 3, 160)
+        && isBoundedString(data.contactPhone, 5, 60)
+        && isBoundedString(data.contactEmail, 5, 160)
+        && isOptionalBoundedString(data, 'contactWhatsapp', 40)
+        && isOptionalBoundedString(data, 'whatsappPrefillMessage', 400)
+        && isBoundedString(data.requirementsSummary, 5, 800)
+        && data.majorActivities is list
+        && data.majorActivities.size() >= 1
+        && data.majorActivities.size() <= 15
+        && data.majorActivities[0] is map
+        && isBoundedString(data.updatedBy, 2, 160)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailTemplate(data) {
+      return data.keys().hasAll(['id', 'subject', 'body', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['id', 'subject', 'body', 'updatedAt', 'updatedBy'])
+        && data.id in ['accepted', 'rejected']
+        && isBoundedString(data.subject, 3, 240)
+        && isBoundedString(data.body, 10, 8000)
+        && isBoundedString(data.updatedBy, 2, 160)
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'student'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isOwner(userId)
+        && incoming().role == existing().role
+        && incoming().email == existing().email
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'school', 'batchPeriod', 'avatarUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /works/{workId} {
+      allow get: if isValidId(workId) && (
+        existing().status == 'published' ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().status == 'published' ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerified()
+        && isValidId(workId)
+        && isValidWork(incoming())
+        && incoming().id == workId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'published'
+        && incoming().featured == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(workId)
+        && isValidWork(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().status == 'published'
+        && (isAdmin() || (incoming().featured == existing().featured && incoming().publishedAt == existing().publishedAt))
+        && (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'summary', 'problemBackground', 'solutionOverview',
+          'division', 'batchPeriod', 'school', 'isDigital', 'coverImage',
+          'visualPreset', 'technologies', 'memberNames', 'demoUrl', 'repoUrl',
+          'updatedAt'
+        ]));
+      allow delete: if isVerified()
+        && isValidId(workId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /participantProfiles/{userId} {
+      allow get: if isValidId(userId) && (
+        existing().isPublic == true || isOwner(userId) || isAdmin()
+      );
+      allow list: if existing().isPublic == true ||
+        (isSignedIn() && existing().uid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidParticipantProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidParticipantProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'fullName', 'school', 'major', 'division', 'batchPeriod',
+          'roleTitle', 'status', 'bio', 'skills', 'isPublic', 'quote', 'avatarUrl',
+          'githubUrl', 'linkedinUrl', 'portfolioUrl', 'updatedAt'
+        ]));
+      allow delete: if isVerified()
+        && isValidId(userId)
+        && ((isOwner(userId) && existing().uid == request.auth.uid) || isAdmin());
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && existing().uid is string;
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    match /programInfo/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if existing().id is string;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && isValidProgramInfo(incoming())
+        && incoming().id == docId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && isValidProgramInfo(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tagline', 'overview', 'durationSummary', 'locationSummary',
+          'officeAddress', 'serviceHours', 'contactPhone', 'contactEmail',
+          'contactWhatsapp', 'whatsappPrefillMessage',
+          'requirementsSummary', 'majorActivities', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    match /emailTemplates/{templateId} {
+      allow get: if isAdmin() && isValidId(templateId);
+      allow list: if isAdmin() && existing().id is string;
+      allow create: if isAdmin()
+        && isValidId(templateId)
+        && isValidEmailTemplate(incoming())
+        && incoming().id == templateId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(templateId)
+        && isValidEmailTemplate(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject', 'body', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

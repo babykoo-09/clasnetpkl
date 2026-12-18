@@ -1,0 +1,6 @@
+{
+  "name": "Portal Dokumentasi Prakerin Clasnet",
+  "description": "Portal arsip dan showcase karya peserta Prakerin, PKL, dan Magang Clasnet — Fase Demo dengan simulasi peran dan data lokal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

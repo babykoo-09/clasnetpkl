@@ -1,0 +1,485 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil peserta PKL terdaftar untuk beranda upload karya pribadi.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik profil.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama lengkap peserta.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email terverifikasi pemilik akun.",
+          "maxLength": 160
+        },
+        "school": {
+          "type": "string",
+          "description": "Asal sekolah atau kampus mitra.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "batchPeriod": {
+          "type": "string",
+          "description": "Periode gelombang PKL.",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Foto profil peserta (data URL terkompresi atau URL gambar)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"],
+          "description": "Peran pengguna di portal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil."
+        }
+      },
+      "required": ["uid", "displayName", "email", "school", "batchPeriod", "role", "createdAt", "updatedAt"]
+    },
+    "Work": {
+      "title": "Work",
+      "description": "Dokumentasi karya PKL/Prakerin yang diunggah peserta dan langsung terpublikasi di katalog.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "problemBackground": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000
+        },
+        "solutionOverview": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000
+        },
+        "division": {
+          "type": "string",
+          "enum": [
+            "TKJ / TJKT",
+            "RPL / PPLG",
+            "Elektro / TEI / Mekatronika",
+            "Multimedia / Animasi / Broadcast",
+            "Teknik Informatika / Sistem Informasi"
+          ]
+        },
+        "batchPeriod": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "isDigital": {
+          "type": "boolean"
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "visualPreset": {
+          "type": "string",
+          "enum": ["dashboard", "topology", "wireframe", "storyboard", "terminal"]
+        },
+        "technologies": {
+          "type": "array",
+          "description": "Daftar teknologi atau alat/bahan (maksimal 15 item)."
+        },
+        "memberNames": {
+          "type": "array",
+          "description": "Daftar nama anggota tim (maksimal 10 orang)."
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "repoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "summary",
+        "problemBackground",
+        "solutionOverview",
+        "division",
+        "batchPeriod",
+        "school",
+        "publishedAt",
+        "status",
+        "featured",
+        "isDigital",
+        "coverImage",
+        "visualPreset",
+        "technologies",
+        "memberNames",
+        "ownerUid",
+        "ownerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ParticipantProfile": {
+      "title": "ParticipantProfile",
+      "description": "Profil publik peserta atau alumni PKL/magang di Clasnet tanpa data PII pribadi (email/telepon).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "major": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "division": {
+          "type": "string",
+          "enum": [
+            "TKJ / TJKT",
+            "RPL / PPLG",
+            "Elektro / TEI / Mekatronika",
+            "Multimedia / Animasi / Broadcast",
+            "Teknik Informatika / Sistem Informasi"
+          ]
+        },
+        "batchPeriod": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Alumni", "Peserta Aktif"]
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "skills": {
+          "type": "array",
+          "description": "Daftar keahlian peserta (1 hingga 15 item)."
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "slug",
+        "fullName",
+        "school",
+        "major",
+        "division",
+        "batchPeriod",
+        "roleTitle",
+        "status",
+        "bio",
+        "skills",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar UID administrator portal yang diizinkan mengelola Info Prakerin, pendaftar, dan statistika.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "ProgramInfoConfig": {
+      "title": "ProgramInfoConfig",
+      "description": "Konfigurasi konten halaman Info Prakerin yang dapat disunting oleh admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "overview": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "durationSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "locationSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "officeAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "serviceHours": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 60
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "contactWhatsapp": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Nomor WhatsApp admin tujuan tombol kontak mengambang."
+        },
+        "whatsappPrefillMessage": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Pesan pembuka otomatis saat pengunjung membuka chat WhatsApp."
+        },
+        "requirementsSummary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800
+        },
+        "majorActivities": {
+          "type": "array",
+          "description": "Daftar kelompok kegiatan prakerin per jurusan (maksimal 15 kelompok)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id",
+        "tagline",
+        "overview",
+        "durationSummary",
+        "locationSummary",
+        "officeAddress",
+        "serviceHours",
+        "contactPhone",
+        "contactEmail",
+        "requirementsSummary",
+        "majorActivities",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "EmailTemplate": {
+      "title": "EmailTemplate",
+      "description": "Template surat keputusan (Diterima/Ditolak) yang dapat diedit admin sebelum dikirim ke pendaftar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["accepted", "rejected"]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "body": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 8000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": ["id", "subject", "body", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna pribadi (PII email terisolasi hanya untuk pemilik)."
+    },
+    "/works/{workId}": {
+      "schema": { "$ref": "#/entities/Work" },
+      "description": "Daftar karya PKL yang diunggah peserta. Karya langsung berstatus published; pemilik dapat mengelola (ubah & hapus) karyanya sendiri."
+    },
+    "/participantProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/ParticipantProfile" },
+      "description": "Profil portofolio publik peserta dan alumni PKL Clasnet tanpa PII. Publik hanya dapat membaca dokumen dengan isPublic == true; pemilik dapat membuat, memperbarui, atau menghapus profil publiknya."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID administrator portal."
+    },
+    "/programInfo/{docId}": {
+      "schema": { "$ref": "#/entities/ProgramInfoConfig" },
+      "description": "Informasi halaman Info Prakerin (alamat kantor, jam layanan, kontak, dan daftar kegiatan jurusan) yang dapat dibaca publik dan disunting oleh admin."
+    },
+    "/emailTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/EmailTemplate" },
+      "description": "Template surat pemberitahuan Diterima/Ditolak untuk pendaftar Prakerin, hanya dapat diakses dan disunting oleh admin."
+    }
+  }
+}
